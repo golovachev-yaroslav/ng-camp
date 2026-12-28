@@ -3,11 +3,10 @@ import { AnimeDto } from '../dtos/anime/anime.dto';
 
 import { AiredMapper } from './aired.mapper';
 
-/** Anime mapper. */
 export namespace AnimeMapper {
 
 	/**
-	 * Converts dto to model.
+	 * Maps dto to model.
 	 * @param dto Anime dto.
 	 */
 	export function fromDto(dto: AnimeDto): Anime {

@@ -1,4 +1,4 @@
-/** Pagination meta info DTO. */
+/** Pagination meta info. */
 export interface PaginationDto<T> {
 
 	/** Total count of items. */

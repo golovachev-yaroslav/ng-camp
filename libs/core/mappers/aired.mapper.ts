@@ -1,11 +1,10 @@
 import { Aired } from '../models/anime/aired';
 import { AiredDto } from '../dtos/anime/aired.dto';
 
-/** Aired mapper. */
 export namespace AiredMapper {
 
 	/**
-	 * Converts model to dto.
+	 * Convert aired from model to DTO.
 	 * @param model Aired.
 	 */
 	export function toDto(model: Aired): AiredDto {
@@ -16,7 +15,7 @@ export namespace AiredMapper {
 	}
 
 	/**
-	 * Converts dto to model.
+	 * Convert aired from DTO to mode.
 	 * @param dto Aired DTO.
 	 */
 	export function fromDto(dto: AiredDto): Aired {
