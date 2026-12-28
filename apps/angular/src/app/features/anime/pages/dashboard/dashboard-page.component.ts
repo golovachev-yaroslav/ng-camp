@@ -1,6 +1,6 @@
-import { Component, DestroyRef, inject, signal } from '@angular/core';
+import { ChangeDetectionStrategy, Component, DestroyRef, inject, OnInit, signal } from '@angular/core';
 import { CommonModule, AsyncPipe } from '@angular/common';
-import { ActivatedRoute, Params, Router } from '@angular/router';
+import { ActivatedRoute, Router } from '@angular/router';
 import { MatTableModule } from '@angular/material/table';
 import { MatSortModule, Sort } from '@angular/material/sort';
 import { MatPaginatorModule, PageEvent } from '@angular/material/paginator';
@@ -16,7 +16,6 @@ import { Anime } from '@js-camp/core/models/anime/anime';
 import { Pagination } from '@js-camp/core/models/pagintation';
 import { AnimeType } from '@js-camp/core/models/enums/anime-type';
 import { AnimeStatus } from '@js-camp/core/models/enums/anime-status';
-import { QueryParams } from '@js-camp/core/models/query-params';
 import { AnimeHttpParamsMapper } from '@js-camp/core/mappers/anime-http-params.mapper';
 import { AnimeParams } from '@js-camp/core/models/anime/anime-params';
 import { FilterBarComponent } from '@js-camp/angular/app/features/anime/components/filter-bar/filter-bar.component';
@@ -39,8 +38,9 @@ import { FilterBarComponent } from '@js-camp/angular/app/features/anime/componen
 	],
 	templateUrl: './dashboard-page.component.html',
 	styleUrl: './dashboard-page.component.css',
+	changeDetection: ChangeDetectionStrategy.OnPush,
 })
-export class DashboardPageComponent {
+export class DashboardPageComponent implements OnInit {
 	/** Anime list. */
 	protected readonly animes$: Observable<Pagination<Anime>>;
 
@@ -63,7 +63,7 @@ export class DashboardPageComponent {
 	protected readonly types: AnimeType[] = AnimeType.toArray();
 
 	/** Page size options. */
-	protected readonly pageSizeOptions = AnimeHttpParamsMapper.PAGE_SIZES;
+	protected readonly pageSizeOptions = [5, 10, 25, 100];
 
 	private readonly animeService = inject(AnimeService);
 
@@ -85,6 +85,10 @@ export class DashboardPageComponent {
 
 	public constructor() {
 		this.animes$ = this.createAnimeStream();
+	}
+
+	/** @inheritdoc */
+	public ngOnInit(): void {
 		this.searchValue.set(this.queryParams.search);
 	}
 
@@ -93,42 +97,24 @@ export class DashboardPageComponent {
 	 * @param params Query params.
 	 */
 	private getAnimeList(params: AnimeParams): Observable<Pagination<Anime>> {
-		return this.animeService.getAnimeList({
-			limit: params.limit,
-			offset: params.offset,
-			search: params.search,
-			typeIn: params.typeIn,
-			sort: params.sort,
-		});
+		return this.animeService.getAnimeList(params);
 	}
 
 	private createAnimeStream(): Observable<Pagination<Anime>> {
 		this.isLoading.set(true);
 
 		return this.activeRoute.queryParams.pipe(
-			distinctUntilChanged(),
-			map(query => this.transformQueryParams(query)),
+			map(query => AnimeHttpParamsMapper.fromDto(query)),
+			distinctUntilChanged((previous, current) => JSON.stringify(previous) === JSON.stringify(current)),
 			switchMap(params =>
 				this.getAnimeList(params).pipe(
 					finalize(() => {
 						this.isLoading.set(false);
-						this.selectedTypes.set(this.queryParams.typeIn?.split(',') as AnimeType[] ?? []);
+						this.selectedTypes.set([...params.typeIn ?? []]);
 					}),
 					takeUntilDestroyed(this.destroyRef),
 				)),
 		);
-	}
-
-	/**
-	 * Transform query parameters.
-	 * @param query Query parameters.
-	 */
-	private transformQueryParams(query: Params): QueryParams {
-		const params = AnimeHttpParamsMapper.fromDto(query);
-
-		this.setQueryParams(params);
-
-		return params;
 	}
 
 	/**
@@ -148,7 +134,7 @@ export class DashboardPageComponent {
 	 */
 	protected onFilterChange(types: AnimeType[]): void {
 		this.setQueryParams({
-			typeIn: types.toString(),
+			typeIn: types,
 			offset: 0,
 		});
 	}
@@ -169,31 +155,15 @@ export class DashboardPageComponent {
 	 * @param sort Event.
 	 */
 	protected onSortChange(sort: Sort): void {
-		let ordering = '';
-		if (sort.direction === 'asc') {
-			ordering = sort.active;
-		}
-
-		if (sort.direction === 'desc') {
-			ordering = `-${sort.active}`;
-		}
-
 		this.setQueryParams({
-			sort: ordering,
+			field: sort.active,
+			direction: sort.direction,
 		});
 	}
 
 	/** Query params. */
 	protected get queryParams(): AnimeParams {
-		const { queryParams } = this.activeRoute.snapshot;
-
-		return {
-			search: queryParams['search'],
-			offset: queryParams['offset'],
-			limit: queryParams['limit'],
-			sort: queryParams['sort'],
-			typeIn: queryParams['typeIn'],
-		};
+		return AnimeHttpParamsMapper.fromDto(this.activeRoute.snapshot.queryParams);
 	}
 
 	/**
@@ -201,8 +171,9 @@ export class DashboardPageComponent {
 	 * @param params Changed params.
 	 */
 	private setQueryParams(params: Partial<AnimeParams>): void {
-		const pathname = this.router.url.split('?')[0];
-
-		this.router.navigate([pathname], { queryParams: { ...this.queryParams, ...params } });
+		this.router.navigate([], {
+			relativeTo: this.activeRoute,
+			queryParams: AnimeHttpParamsMapper.toQueryParams({ ...this.queryParams, ...params }),
+		});
 	}
 }

@@ -1,3 +1,8 @@
+import { SortDirection } from '@angular/material/sort';
+
+/** Default page size. */
+export const DEFAULT_PAGE_SIZE = 10;
+
 /** Query params. */
 export interface QueryParams {
 
@@ -7,9 +12,12 @@ export interface QueryParams {
 	/** Page number. */
 	readonly offset: number;
 
-	/** Sort field. */
-	readonly sort: string;
-
 	/** Search. */
 	readonly search: string;
+
+	/** Sort field. */
+	readonly field: string;
+
+	/** Sort direction. */
+	readonly direction: SortDirection;
 }

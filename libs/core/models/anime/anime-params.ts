@@ -1,6 +1,6 @@
 import { QueryParams } from '../query-params';
 import { AnimeStatus } from '../enums/anime-status';
-import { AnimeSort } from '../enums/anime-sort';
+import { AnimeType } from '../enums/anime-type';
 
 /** Anime parameters. */
 export interface AnimeParams extends QueryParams {
@@ -8,9 +8,6 @@ export interface AnimeParams extends QueryParams {
 	/** Status. */
 	readonly status?: AnimeStatus;
 
-	/** Type in. */
-	readonly typeIn?: string;
-
-	/** Sort field. */
-	readonly sort: AnimeSort | string;
+	/** Selected anime types. */
+	readonly typeIn?: readonly AnimeType[];
 }

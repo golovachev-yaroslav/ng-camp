@@ -1,27 +1,31 @@
 import { Params } from '@angular/router';
 
 import { AnimeParams } from '../models/anime/anime-params';
-import { AnimeParametersDto } from '../dtos/anime/anime-params.dto';
+import { DEFAULT_PAGE_SIZE } from '../models/query-params';
+import { AnimeParamsDto } from '../dtos/anime/anime-params.dto';
 import { AnimeSort } from '../models/enums/anime-sort';
+import { AnimeType } from '../models/enums/anime-type';
 
-/** Anime http parameters mapper. */
+import { SortDirectionMapper } from './sort-direction.mapper';
+
+/** Anime Http Params Mapper. */
 export namespace AnimeHttpParamsMapper {
-	const DEFAULT_PAGE_SIZE = 10;
-
-	/** Page sizes. */
-	export const PAGE_SIZES: readonly number[] = [5, 10, 25, 100];
 
 	/**
 	 * Converts model to dto.
 	 * @param model Params model.
 	 */
-	export function toDto(model: AnimeParams): AnimeParametersDto {
+	export function toDto(model: AnimeParams): AnimeParamsDto {
+		const field = AnimeSort.toDto(model.field as AnimeSort);
+		const ordering = SortDirectionMapper.toDto(field, model.direction);
+		const limit = model.limit ?? DEFAULT_PAGE_SIZE;
+
 		return {
-			ordering: AnimeSort.toReadable(model.sort as AnimeSort),
+			ordering,
 			search: model.search,
-			limit: model?.limit ?? DEFAULT_PAGE_SIZE,
-			offset: model.offset ? model.offset * (model?.limit ?? DEFAULT_PAGE_SIZE) : undefined,
-			type__in: model.typeIn?.toString() ?? '',
+			limit,
+			offset: model.offset * limit,
+			type__in: model.typeIn?.join(',') ?? '',
 		};
 	}
 
@@ -30,12 +34,43 @@ export namespace AnimeHttpParamsMapper {
 	 * @param params Unknown params.
 	 */
 	export function fromDto(params: Params): AnimeParams {
+		const sort = SortDirectionMapper.fromDto(params['field'], params['direction']);
+
 		return {
-			offset: params['offset'] ?? 0,
-			limit: params['limit'] ?? DEFAULT_PAGE_SIZE,
-			sort: params['sort'] ?? '',
+			offset: Number(params['offset'] ?? 0),
+			limit: Number(params['limit'] ?? DEFAULT_PAGE_SIZE),
 			search: params['search'] ?? '',
-			typeIn: params['typeIn'] ?? '',
+			field: sort.field,
+			direction: sort.direction,
+			typeIn: typesFromQueryParam(params['typeIn']),
 		};
+	}
+
+	/**
+	 * Converts model to router query params.
+	 * @param model Params model.
+	 */
+	export function toQueryParams(model: Partial<AnimeParams>): Params {
+		const { typeIn, ...params } = model;
+
+		if (typeIn === undefined) {
+			return params;
+		}
+
+		return { ...params, typeIn: typeIn.join(',') };
+	}
+
+	/**
+	 * Parses comma-separated anime types query param.
+	 * @param typeIn Comma-separated anime types.
+	 */
+	function typesFromQueryParam(typeIn?: string): AnimeType[] {
+		if (!typeIn) {
+			return [];
+		}
+
+		const types = AnimeType.toArray();
+
+		return typeIn.split(',').filter((type): type is AnimeType => types.includes(type as AnimeType));
 	}
 }
