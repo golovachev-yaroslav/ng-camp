@@ -1,4 +1,4 @@
-import { Component } from '@angular/core';
+import { ChangeDetectionStrategy, Component } from '@angular/core';
 import { CommonModule } from '@angular/common';
 
 import { LoginFormComponent } from '../../components/login-form/login-form.component';
@@ -10,5 +10,6 @@ import { LoginFormComponent } from '../../components/login-form/login-form.compo
 	imports: [CommonModule, LoginFormComponent],
 	templateUrl: './login-page.component.html',
 	styleUrl: './login-page.component.css',
+	changeDetection: ChangeDetectionStrategy.OnPush,
 })
 export class LoginPageComponent {}

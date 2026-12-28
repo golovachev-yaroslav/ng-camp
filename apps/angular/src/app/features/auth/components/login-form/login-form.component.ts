@@ -1,4 +1,4 @@
-import { Component, DestroyRef, inject, signal } from '@angular/core';
+import { ChangeDetectionStrategy, Component, DestroyRef, inject, signal } from '@angular/core';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { CommonModule } from '@angular/common';
 import { Router } from '@angular/router';
@@ -28,6 +28,7 @@ interface LoginForm {
 	imports: [CommonModule, MatFormFieldModule, MatInput, MatButton, MatIconModule, ReactiveFormsModule, MatIconButton],
 	templateUrl: './login-form.component.html',
 	styleUrl: './login-form.component.css',
+	changeDetection: ChangeDetectionStrategy.OnPush,
 })
 export class LoginFormComponent {
 	private readonly authService = inject(AuthService);

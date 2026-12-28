@@ -1,4 +1,4 @@
-import { Component, DestroyRef, inject } from '@angular/core';
+import { ChangeDetectionStrategy, Component, DestroyRef, inject } from '@angular/core';
 import { RouterLink, Router } from '@angular/router';
 import { CommonModule } from '@angular/common';
 import { MatToolbarModule } from '@angular/material/toolbar';
@@ -15,6 +15,7 @@ import { AuthService } from '@js-camp/angular/core/services/auth.service';
 	imports: [MatToolbarModule, RouterLink, MatAnchor, MatButton, CommonModule],
 	templateUrl: './header.component.html',
 	styleUrl: './header.component.css',
+	changeDetection: ChangeDetectionStrategy.OnPush,
 })
 export class HeaderComponent {
 	/** Is an authorized user. */
